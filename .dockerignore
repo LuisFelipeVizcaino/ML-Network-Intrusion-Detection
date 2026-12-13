@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!api/
+!api/**
+!models/
+!models/modelo_final_intrusion.joblib
+!results/
+!results/resultados_test_final.csv
+**/__pycache__/
+**/*.pyc
+**/*.pyo

@@ -1,0 +1,43 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+# Editores
+.vscode/
+.idea/
+# Datasets
+*.csv
+*.pcap
+*.pcapng
+*.parquet
+*.zip
+# Permitir resultados experimentales
+!results/resultados_test_final.csv
+!results/resultados_optimizacion.csv
+!results/importancia_caracteristicas.csv
+!results/matriz_confusion_final.csv
+!results/reporte_clasificacion_final.csv
+# Modelos serializados
+*.joblib
+*.pkl
+# Permitir exclusivamente el modelo definitivo
+!models/modelo_final_intrusion.joblib
+# Variables de entorno y credenciales
+.env
+.env.*
+*.pem
+*.key
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+# Archivos locales
+requirements-local.txt
+
+# Resultados de reproduccion
+results/reproduced/
