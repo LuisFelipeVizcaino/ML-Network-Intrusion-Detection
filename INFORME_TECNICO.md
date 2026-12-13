@@ -26,6 +26,7 @@
 13. [Dificultades técnicas](#13-dificultades-técnicas)
 14. [Limitaciones y amenazas a la validez](#14-limitaciones-y-amenazas-a-la-validez)
 15. [Implementación de la API y despliegue](#15-implementación-de-la-api-y-despliegue)
+    - [15.8. Pruebas exploratorias de generalización](#158-pruebas-exploratorias-de-generalización-mediante-swagger-ui-13-de-diciembre-de-2026)
 16. [Conclusiones](#16-conclusiones)
 17. [Referencias](#17-referencias)
 
@@ -51,7 +52,7 @@ De las 445.909 observaciones originales y 78 predictores se conservaron 389.867 
 | Falsos positivos | 2 |
 | Falsos negativos | 1 |
 
-Los resultados reflejan un rendimiento elevado **dentro de la distribución experimental estudiada**. No constituyen evidencia suficiente de que el modelo detecte cualquier intrusión ni de que esté preparado para operar como IDS empresarial. La API REST se implementó y se validó localmente en Windows y Docker/Linux. Las pruebas de paridad de 82 flujos registraron una diferencia máxima de scores de 0,0 en JSON y CSV. La validación externa y el dashboard continúan pendientes.
+Los resultados reflejan un rendimiento elevado **dentro de la distribución experimental estudiada**. No constituyen evidencia suficiente de que el modelo detecte cualquier intrusión ni de que esté preparado para operar como IDS empresarial. La API REST se implementó y se validó localmente en Windows y Docker/Linux. Las pruebas de paridad de 82 flujos registraron una diferencia máxima de scores de 0,0 en JSON y CSV. Las pruebas exploratorias posteriores mediante Swagger detectaron los seis ataques conocidos de una muestra y no detectaron ninguno de cuatro ataques DoS/DDoS de otra muestra. La validación externa independiente y el dashboard continúan pendientes.
 
 ## 2. Introducción y objetivos
 
@@ -688,7 +689,7 @@ La persistencia del Pipeline permite conservar los transformadores ajustados y e
 
 ### 12.2. Estructura del repositorio independiente
 
-La carpeta de proyecto independiente ya contiene el código de la API, el modelo definitivo, los seis artefactos pequeños de resultados, el script de evaluación, el script de consistencia, la suite funcional independiente, Dockerfile, .dockerignore y requirements.txt. Para reproducir la evaluación se prepara además requirements-eval.txt, que incorpora Matplotlib 3.11.2, versión comprobada en el entorno local. La publicación en GitHub aún no se ha efectuado al cierre de este informe. El [README](README.md) muestra el árbol de archivos y las instrucciones de uso. El CSV original, el entorno virtual, los modelos descartados y los objetos de búsqueda permanecen fuera del repositorio previsto.
+La carpeta de proyecto independiente ya contiene el código de la API, el modelo definitivo, los seis artefactos pequeños de resultados, el script de evaluación, el script de consistencia, la suite funcional independiente, Dockerfile, .dockerignore y requirements.txt. Para reproducir la evaluación se prepara además requirements-eval.txt, que incorpora Matplotlib 3.11.2, versión comprobada en el entorno local. El repositorio remoto se creó en [GitHub](https://github.com/LuisFelipeVizcaino/ML-Network-Intrusion-Detection); el autor indicó que completó la publicación. La presente revisión incorpora los ensayos posteriores. El [README](README.md) muestra el árbol de archivos y las instrucciones de uso. El CSV original, el entorno virtual, los modelos descartados y los objetos de búsqueda permanecen fuera del repositorio previsto.
 
 El archivo `ML-Network-Intrusion-Detection.py` contiene la limpieza, reconstrucción del split y evaluación del modelo optimizado previamente guardado. No contiene los entrenamientos ni la búsqueda completa desde cero. Los fragmentos del presente informe recuperan las etapas históricas y su metodología; no equivalen a un script integral de reentrenamiento verificado. El script `probar_api.py` contiene la prueba de consistencia y `probar_api_funcional.py` la suite HTTP independiente con datos sintéticos. Los scripts de consistencia y evaluación se parametrizaron con `argparse`: `--dataset` es obligatorio y `--reference-model` utiliza por defecto el Pipeline publicado. La consistencia admite `--url`; la evaluación admite `--output-dir` y guarda por defecto en `results/reproduced/`, sin sobrescribir las evidencias originales.
 
@@ -730,7 +731,7 @@ Durante la preparación del despliegue, WSL presentó el error `0xc004000d`; una
 
 ## 14. Limitaciones y amenazas a la validez
 
-1. **Cobertura limitada:** se estudió exclusivamente la captura del martes y dos familias de tráfico malicioso asociadas a fuerza bruta. No se evaluaron DDoS, explotación web, botnets ni ataques desconocidos.
+1. **Cobertura limitada:** se estudió exclusivamente la captura del martes y dos familias de tráfico malicioso asociadas a fuerza bruta. No se incluyeron DDoS, explotación web ni botnets en el entrenamiento. Posteriormente se probaron dos flujos DoS Hulk y dos DDoS de una fuente secundaria: ninguno fue detectado (sección 15.8). No se realizó una evaluación representativa de esas familias ni de explotación web o botnets.
 2. **Separación aleatoria:** la estratificación mantiene la proporción de clases, pero no separa necesariamente sesiones, dispositivos, campañas o periodos de captura relacionados.
 3. **Selección exploratoria:** hubo experimentos con particiones anteriores, incluyendo la retirada del puerto; no puede garantizarse que el test definitivo fuese completamente independiente de todas las decisiones exploratorias.
 4. **Atajos de aprendizaje:** cabeceras y ventanas TCP pueden representar características propias del escenario de captura. La eliminación del puerto reduce un atajo concreto, pero no elimina todos los posibles sesgos.
@@ -854,9 +855,102 @@ Se confirmó la carga de las 70 características, el inicio de Uvicorn, las depe
 
 ### 15.7. Trabajo pendiente y alcance operacional
 
-El dashboard Streamlit se realizará después de publicar el repositorio, consumiendo la API por HTTP. No está implementado en esta versión. La extracción de PCAP y la validación del esquema de un extractor externo, por ejemplo CICFlowMeter, se consideran extensiones distintas [2]. El modelo no captura tráfico por sí mismo.
+El dashboard Streamlit se mantiene pendiente y consumirá la API por HTTP. No está implementado en esta versión. La extracción de PCAP y la validación del esquema de un extractor externo, por ejemplo CICFlowMeter, se consideran extensiones distintas [2]. El modelo no captura tráfico por sí mismo.
 
 Antes de un uso operacional se requerirían validación externa, pruebas de rendimiento y concurrencia, control de tamaño de solicitudes antes del procesamiento multipart, autenticación, transporte seguro, monitorización de deriva, protección de datos de red y evaluación del umbral. No se recomienda bloquear tráfico automáticamente con el modelo actual.
+
+### 15.8. Pruebas exploratorias de generalización mediante Swagger UI (13 de diciembre de 2026)
+
+#### Objetivo y procedimiento
+
+Después de validar la integración y reproducir la evaluación original, se investigó el comportamiento del modelo 1.0.0 ante muestras públicas de tráfico benigno, ataques conocidos (FTP-Patator y SSH-Patator) y familias ausentes del entrenamiento (DoS Hulk y DDoS). No se modificaron el Pipeline, el umbral de decisión ni el preprocesamiento. No hubo reentrenamiento.
+
+Se utilizó el contenedor `intrusion-api` y la interfaz Swagger UI (`http://localhost:8000/docs`). En cada ensayo se abrió `POST /predict/csv`, se seleccionó **Try it out**, se cargó el CSV y se ejecutó la solicitud. Se compararon las predicciones devueltas, en orden de entrada, con la columna `Label` de los archivos. La API ignora esa columna durante la inferencia: la referencia binaria utilizada para evaluar fue BENIGN = 0 y cualquier etiqueta de ataque de estas muestras = 1. El servicio devuelve conteos, etiqueta, `attack_score` y versión del modelo.
+
+#### Procedencia y composición
+
+Las muestras se prepararon a partir de registros públicos atribuidos a CIC-IDS2017: la primera desde la vista pública en Hugging Face [7], y las dos mixtas desde un CSV de un repositorio de terceros [8], según el registro de preparación de las pruebas. Se adaptaron los nombres de las columnas al esquema de entrada del modelo; no se generaron flujos sintéticos para estos ensayos. En la primera muestra se conservó la precisión numérica disponible en la vista pública. Se verificaron los tres CSV utilizados: cada uno tiene 70 predictores y una etiqueta, con las siguientes composiciones. No se volvió a cotejar cada valor con la fuente remota ni se confirmó la captura exacta de las filas benignas.
+
+| Archivo | BENIGN | FTP-Patator | SSH-Patator | DoS Hulk | DDoS | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| `muestra_real_benign.csv` | 6 | 0 | 0 | 0 | 0 | 6 |
+| `muestra_mixta_dos_ddos.csv` | 4 | 0 | 0 | 2 | 2 | 8 |
+| `muestra_ftp_ssh.csv` | 4 | 3 | 3 | 0 | 0 | 10 |
+
+Los cuatro flujos benignos de las dos muestras mixtas son idénticos, en el mismo orden. Por tanto, las 24 predicciones de los tres ensayos no representan 24 observaciones independientes. Tampoco se garantiza que las muestras de ataques conocidos o benignos estuvieran excluidas del entrenamiento original.
+
+#### Resultados observados
+
+| Ensayo | TN | FP | FN | TP | Accuracy | Precision ATTACK | Recall ATTACK | F1 ATTACK | Balanced accuracy |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Test original (77.974) | 76.142 | 2 | 1 | 1.829 | 99,9962 % | 99,8908 % | 99,9454 % | 99,9181 % | 99,9714 % |
+| Seis benignos | 6 | 0 | 0 | 0 | 100 % | — | — | — | — |
+| DoS Hulk y DDoS | 4 | 0 | 4 | 0 | 50 % | — | 0 % | 0 % | 50 % |
+| FTP y SSH | 4 | 0 | 0 | 6 | 100 % | 100 % | 100 % | 100 % | 100 % |
+
+La precisión positiva es indefinida cuando no existen predicciones positivas. En la muestra exclusivamente benigna tampoco existe soporte positivo para calcular recall; se omiten F1 positivo y balanced accuracy binaria en ese caso. En la segunda prueba F1 es cero por su expresión en función de TP, FP y FN. La especificidad fue 100 % en las tres muestras pequeñas, sin que esto permita estimar una tasa operacional de falsas alarmas.
+
+La segunda prueba devolvió ocho clasificaciones BENIGN: dos DoS Hulk y dos DDoS quedaron sin detectar. La tercera devolvió cuatro BENIGN y seis ATTACK, detectando los tres FTP-Patator y los tres SSH-Patator. La primera devolvió seis BENIGN.
+
+#### Registro de scores individuales
+
+Los valores siguientes provienen de las respuestas JSON registradas por el autor. Se muestran como scores en escala de 0 a 1, no como probabilidades calibradas. La etiqueta real procede del CSV, no de la respuesta de la API.
+
+| Ensayo | Fila | Etiqueta real | Predicción | attack_score |
+|---|---:|---|---|---:|
+| 1 | 1 | BENIGN | BENIGN | 0.000050799723 |
+| 1 | 2 | BENIGN | BENIGN | 0.000066197259 |
+| 1 | 3 | BENIGN | BENIGN | 0.000069704843 |
+| 1 | 4 | BENIGN | BENIGN | 0.000069704843 |
+| 1 | 5 | BENIGN | BENIGN | 0.000050799723 |
+| 1 | 6 | BENIGN | BENIGN | 0.000041176618 |
+| 2 | 1 | BENIGN | BENIGN | 0.000030605634 |
+| 2 | 2 | BENIGN | BENIGN | 0.000892516602 |
+| 2 | 3 | BENIGN | BENIGN | 0.000028707951 |
+| 2 | 4 | BENIGN | BENIGN | 0.000181093110 |
+| 2 | 5 | DoS Hulk | BENIGN | 0.000036281763 |
+| 2 | 6 | DoS Hulk | BENIGN | 0.000026916056 |
+| 2 | 7 | DDoS | BENIGN | 0.000103861384 |
+| 2 | 8 | DDoS | BENIGN | 0.000051273552 |
+| 3 | 1 | BENIGN | BENIGN | 0.000030605634 |
+| 3 | 2 | BENIGN | BENIGN | 0.000892516602 |
+| 3 | 3 | BENIGN | BENIGN | 0.000028707951 |
+| 3 | 4 | BENIGN | BENIGN | 0.000181093110 |
+| 3 | 5 | FTP-Patator | ATTACK | 0.999959653767 |
+| 3 | 6 | FTP-Patator | ATTACK | 0.999959653767 |
+| 3 | 7 | FTP-Patator | ATTACK | 0.999972405373 |
+| 3 | 8 | SSH-Patator | ATTACK | 0.999972405373 |
+| 3 | 9 | SSH-Patator | ATTACK | 0.999972405373 |
+| 3 | 10 | SSH-Patator | ATTACK | 0.999972405373 |
+
+#### Comparación de scores por familia
+
+| Familia | Muestra | Score medio (%) | Detección |
+|---|---|---:|---:|
+| BENIGN | 1 | 0.00580638 | No aplica (clase negativa) |
+| BENIGN | 2 | 0.02832308 | No aplica (clase negativa) |
+| DoS Hulk | 2 | 0.00315989 | 0/2 |
+| DDoS | 2 | 0.00775675 | 0/2 |
+| FTP-Patator | 3 | 99.99639043 | 3/3 |
+| SSH-Patator | 3 | 99.99724054 | 3/3 |
+
+Los scores de las familias desconocidas se solapan con los del tráfico benigno. En particular, el mayor score entre los cuatro ataques desconocidos es inferior al mayor score benigno de la muestra mixta. Un simple cambio de umbral sobre estos scores no separaría perfectamente todos los benignos de todos los ataques desconocidos. No se ajustó el umbral a partir de estos ensayos.
+
+#### Interpretación y limitaciones
+
+El rendimiento de la evaluación interna no se trasladó a los cuatro ataques de familias ausentes del entrenamiento. El resultado es compatible con un cambio de distribución (`distribution shift`) y una especialización del clasificador supervisado en patrones de FTP y SSH. No demuestra por sí solo cuál es la causa: también podrían influir diferencias de extracción, procesamiento, unidades o selección de registros en la fuente secundaria. La salida con scores muy bajos para ataques no detectados refuerza que un score extremo no garantiza una predicción correcta. No se efectuó un estudio de calibración.
+
+Estas pruebas son exploratorias: muestras pequeñas, no aleatorias, con filas repetidas entre ensayos y procedencia secundaria del mismo corpus. No permiten estimar el recall global de DoS o DDoS, ni constituyen validación externa independiente. Para confirmar el alcance sería necesario evaluar capturas completas o muestras representativas de días no utilizados, comprobar las definiciones y unidades de las características y, posteriormente, utilizar datos de una red independiente. Cualquier ajuste motivado por esos resultados exigiría reservar otro conjunto de evaluación. No se recomienda utilizar el modelo como IDS universal ni bloquear tráfico automáticamente.
+
+#### Trazabilidad de los archivos de prueba
+
+Se registran las huellas SHA-256 de los CSV exactos disponibles durante la actualización del informe, para identificar las muestras si se conservan por separado. No son huellas del dataset original completo.
+
+| Archivo | SHA-256 |
+|---|---|
+| `muestra_real_benign.csv` | `6b048d4984b52e23187af0e9f2d4f0f76ce743a71199fa8ea19a2b7ff53c93fd` |
+| `muestra_mixta_dos_ddos.csv` | `6a7c21bac986a847370f5c72e37d765953bd09707412e97ff9851d17f5fb5ad0` |
+| `muestra_ftp_ssh.csv` | `6e783c39d1298ca301f7e41aafe700a28601a9a6924ef98ee385a358ff971be8` |
 
 ## 16. Conclusiones
 
@@ -870,7 +964,7 @@ La interpretación mediante Permutation Importance reveló una dependencia desta
 
 En el test final, el modelo detectó 1.829 de 1.830 flujos maliciosos, produjo dos falsas alarmas y alcanzó F1 de 0,999181. Los resultados demuestran un rendimiento experimental elevado en la captura analizada, sin justificar afirmaciones de detección universal de intrusiones o preparación para producción.
 
-Finalmente, el Pipeline quedó persistido y se convirtió en un servicio de inferencia local con FastAPI y Docker. Las pruebas funcionales y las pruebas de paridad sobre 82 casos respaldan la integración, con diferencia máxima de scores de 0,0 en los entornos Windows y Linux evaluados. El ciclo experimental y el despliegue local se consideran completados para el alcance educativo. Quedan pendientes la publicación del repositorio, el dashboard y la validación externa antes de considerar cualquier uso operacional.
+Finalmente, el Pipeline quedó persistido y se convirtió en un servicio de inferencia local con FastAPI y Docker. Las pruebas funcionales y las pruebas de paridad sobre 82 casos respaldan la integración, con diferencia máxima de scores de 0,0 en los entornos Windows y Linux evaluados. El ciclo experimental y el despliegue local se consideran completados para el alcance educativo. Quedan pendientes el dashboard y la validación externa independiente antes de considerar cualquier uso operacional. Las pruebas exploratorias posteriores mostraron 10/10 aciertos en la muestra de FTP/SSH y 4/8 en la muestra mixta de DoS/DDoS, con cuatro falsos negativos. Estos resultados respaldan una descripción del proyecto como detector experimental especializado en los patrones estudiados, no como IDS universal.
 
 ## 17. Referencias
 
@@ -880,6 +974,9 @@ Finalmente, el Pipeline quedó persistido y se convirtió en un servicio de infe
 4. Scikit-learn. [Model persistence](https://scikit-learn.org/stable/model_persistence.html). Compatibilidad de versiones y seguridad de la deserialización.
 5. Scikit-learn. [Cross-validation: evaluating estimator performance](https://scikit-learn.org/stable/modules/cross_validation). Fundamentos de validación cruzada.
 6. [Registros del proyecto, código y salidas de terminal — fuente propia]. Experimentos realizados durante diciembre de 2026. Base de las cifras empíricas de este informe; no constituye una publicación externa. Se conservó el informe experimental previo y se contrastó con el código de evaluación final, los CSV recuperados (optimización del modelo elegido e importancias), conteos de candidatos y salidas de terminal de FastAPI y Docker. Los registros históricos no sustituyen los artefactos originales de entrenamiento.
+
+7. [Vista pública de CIC-IDS2017 en Hugging Face](https://huggingface.co/datasets/DarkingRayleigh/CIC-IDS2017/viewer). Procedencia declarada de la muestra benigna; no se verificó su día de captura.
+8. [CSV público de muestra de un repositorio de terceros](https://github.com/DHARNIDHARAN-SK/transformer-cicids2017-intrusion-detection/blob/main/data/sample.csv). Procedencia declarada de las dos muestras mixtas; versión procesada, no fuente primaria. Las etiquetas, composiciones y respuestas HTTP de la sección 15.8 se contrastaron con los CSV y registros de esta conversación.
 
 ---
 
